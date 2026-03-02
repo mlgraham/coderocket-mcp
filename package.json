@@ -1,5 +1,5 @@
 {
-  "name": "@coderocket/mcp-deploy",
+  "name": "@mlgraham/coderocket-mcp",
   "version": "1.0.0",
   "description": "MCP server for CodeRocket Deploy - AI-powered deployment automation",
   "type": "module",
@@ -12,6 +12,18 @@
     "start": "node dist/index.js",
     "dev": "tsc && node dist/index.js"
   },
+  "keywords": ["mcp", "coderocket", "deploy", "ci-cd", "github-actions", "claude", "ai"],
+  "author": "CodeRocket <support@coderocket.com>",
+  "license": "MIT",
+  "homepage": "https://deploy.coderocket.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mlgraham/think_tank"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": ["dist", "README.md"],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.4"
   },
