@@ -42,7 +42,7 @@ async function apiRequest(
 ): Promise<ApiResponse> {
   if (!API_KEY) {
     throw new ConfigError(
-      "CODEROCKET_API_KEY not set. Get your key at https://deploy.coderocket.com/settings"
+      "CODEROCKET_API_KEY not set. Create a key at https://deploy.coderocket.com/settings, then add `export CODEROCKET_API_KEY=crk_...` to your shell profile and restart Claude Code."
     );
   }
 
@@ -611,7 +611,7 @@ async function handleRepoDetails(repoId: number): Promise<string> {
 
 async function handleHealthCheck(): Promise<string> {
   if (!API_KEY) {
-    return "CODEROCKET_API_KEY not set.\n\nSetup instructions:\n1. Sign up at https://deploy.coderocket.com\n2. Install the GitHub App on your repositories\n3. Go to Settings > API Keys and create a key\n4. Set: export CODEROCKET_API_KEY=crk_your_key_here";
+    return "CODEROCKET_API_KEY not set.\n\nSetup instructions:\n1. Sign up at https://deploy.coderocket.com\n2. Install the GitHub App on your repositories\n3. Go to Settings > API Keys and create a key\n4. Add to your shell profile (~/.zshrc or ~/.bashrc): export CODEROCKET_API_KEY=crk_your_key_here\n5. Restart Claude Code (the MCP server reads the key from your shell environment on startup)";
   }
 
   const { data } = await apiRequest("GET", "/health/");
