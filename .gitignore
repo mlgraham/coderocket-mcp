@@ -1,0 +1,22 @@
+# Dependencies — restored by `npm ci` from package-lock.json, never committed.
+# package-lock.json itself IS tracked: the publish workflow's `npm ci` needs it,
+# and it is what pins the reviewed dependency tree.
+node_modules/
+
+# Build output — produced by `npm run build` (tsc) and published from `files`.
+# Committing it lets the checked-in copy drift from src/ while looking current.
+dist/
+
+# npm artifacts
+*.tgz
+.npmrc
+
+# Environment / credentials — never commit these
+.env
+.env.*
+
+# Editor / OS noise
+.DS_Store
+*.swp
+.idea/
+.vscode/

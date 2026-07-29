@@ -53,7 +53,22 @@ correctly configured users, and no breaking changes to any tool signature.
   dependency pinning, and the wiring that connects them. Runs on `node:test` (built into Node
   18+), so it adds no dependencies. Tests execute against the compiled `dist/` output rather than
   the TypeScript source, so a build that drops a check fails the suite.
-- `npm test` script.
+- `npm test` script, and a `prepublishOnly` hook so no publish can skip the build or the tests.
+- **`LICENSE` file (MIT).** The package had declared MIT since 1.0.0 while shipping no license
+  text, so it granted no actual rights. It is now included in the published tarball.
+- **`README.md`.** Versions 1.0.0 and 1.0.1 declared a README in `files` that did not exist, so
+  the npm page for this package was blank for five months — no mention that an API key is
+  required, or how to set one. The README now leads with the fact that **Claude Code never
+  prompts for the key**, which was the most common reason installs appeared to do nothing.
+- **`CHANGELOG.md`,** now shipped in the tarball rather than only living in the repository.
+
+### Changed
+
+- **The source is now public at
+  [mlgraham/coderocket-mcp](https://github.com/mlgraham/coderocket-mcp)** (audit F4). `repository`,
+  `homepage`, and `bugs` previously pointed at a private repository that returned 404, so the
+  published package advertised source nobody could audit and provenance could not be attested.
+- Releases are published from CI via npm Trusted Publishing (OIDC). No publish token exists.
 
 ## [1.0.1] - 2026-03-07
 
@@ -74,6 +89,6 @@ correctly configured users, and no breaking changes to any tool signature.
   always enables an OAuth provider, and without full OAuth 2.0 (authorization endpoint, token
   endpoint, RFC 7591 dynamic registration) the connection dies with zero tools.
 
-[1.0.2]: https://github.com/mlgraham/coderocket-plugin/releases
+[1.0.2]: https://github.com/mlgraham/coderocket-mcp/releases/tag/v1.0.2
 [1.0.1]: https://www.npmjs.com/package/@mlgraham/coderocket-mcp/v/1.0.1
 [1.0.0]: https://www.npmjs.com/package/@mlgraham/coderocket-mcp/v/1.0.0

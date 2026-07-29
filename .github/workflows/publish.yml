@@ -54,8 +54,13 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          # Trusted Publishing requires Node >= 22.14.0.
-          node-version: "22.14.0"
+          # Trusted Publishing itself only requires Node >= 22.14.0, but the npm
+          # version we need is the binding constraint: npm 12 declares
+          # engines {"node":"^22.22.2 || ^24.15.0 || >=26.0.0"}, so pinning
+          # 22.14.0 made `npm install -g npm@latest` fail EBADENGINE before it
+          # could publish. Track the 24 line, which satisfies current npm and
+          # leaves headroom as npm's floor rises.
+          node-version: "24"
           registry-url: "https://registry.npmjs.org"
 
       - name: Upgrade npm
