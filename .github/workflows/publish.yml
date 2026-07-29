@@ -61,7 +61,15 @@ jobs:
           # could publish. Track the 24 line, which satisfies current npm and
           # leaves headroom as npm's floor rises.
           node-version: "24"
-          registry-url: "https://registry.npmjs.org"
+          # DO NOT add `registry-url` here. It makes setup-node write
+          #   //registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}
+          # into .npmrc. With no NODE_AUTH_TOKEN secret (correct for Trusted
+          # Publishing), npm sees an auth line, concludes auth is already
+          # configured, never starts the OIDC handshake, publishes anonymously,
+          # and the registry answers with a misleading 404 on PUT rather than a
+          # permission error. See actions/setup-node#1551 and npm/cli#9088.
+          # The default registry is registry.npmjs.org and package.json already
+          # sets publishConfig.access, so nothing here is needed.
 
       - name: Upgrade npm
         # Trusted Publishing requires npm >= 11.5.1, which is newer than the npm
