@@ -45,14 +45,17 @@ jobs:
     environment: npm-publish
 
     steps:
-      # TODO(hardening): pin these actions to commit SHAs rather than tags.
-      # A tag is mutable; a SHA is not. Left as tags here because a SHA must be
-      # verified against the upstream repo at the time of pinning, not guessed.
+      # Actions are pinned to commit SHAs, not tags. A tag is mutable: whoever
+      # controls the upstream repo can repoint v4 at new code, and this job holds
+      # `id-token: write` plus publish rights to npm. A SHA cannot be repointed.
+      # Resolved from the upstream repos via the GitHub API, not transcribed.
+      # To update: re-resolve with
+      #   gh api repos/actions/checkout/git/ref/tags/v4 --jq .object.sha
       - name: Check out the tagged commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           # Trusted Publishing itself only requires Node >= 22.14.0, but the npm
           # version we need is the binding constraint: npm 12 declares
@@ -72,10 +75,18 @@ jobs:
           # sets publishConfig.access, so nothing here is needed.
 
       - name: Upgrade npm
-        # Trusted Publishing requires npm >= 11.5.1, which is newer than the npm
-        # bundled with Node 22.14.
+        # Trusted Publishing requires npm >= 11.5.1, newer than the npm bundled
+        # with some Node lines.
+        #
+        # Pinned exactly, not `@latest`. This step runs with OIDC publish
+        # authority, so `@latest` would be the one floating input in a pipeline
+        # whose entire purpose is removing floating inputs -- and it already bit
+        # us once: npm 12 shipped a higher Node floor and broke the job with
+        # EBADENGINE. A pin turns that into a deliberate bump instead of a
+        # surprise. The version check below then catches drift rather than
+        # silently accepting whatever `latest` resolved to.
         run: |
-          npm install -g npm@latest
+          npm install -g npm@12.0.1
           npm --version
 
       - name: Verify npm is new enough for Trusted Publishing
@@ -118,7 +129,11 @@ jobs:
         # that left this package with a blank npm page for five months.
         run: |
           npm pack --dry-run
-          for required in dist/index.js dist/config.js README.md CHANGELOG.md; do
+          # LICENSE is included by npm automatically rather than via `files`, so
+          # it is the one required file no `files` review would catch missing --
+          # and shipping an MIT-declared package with no license text grants no
+          # rights at all. That was a real defect through 1.0.1.
+          for required in dist/index.js dist/config.js README.md CHANGELOG.md LICENSE; do
             if ! npm pack --dry-run 2>&1 | grep -q "$required"; then
               echo "Expected $required in the tarball but it is missing" >&2
               exit 1

@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > exact version of this package in its `.mcp.json`; the two version numbers are not expected to
 > match, and forcing them equal would require a fake bump to one whenever only the other changes.
 
-## [1.0.2] - Unreleased
+## [1.0.2] - 2026-07-28
 
 Security and reliability hardening from the 2026-07-28 audit. No behavioural change for
 correctly configured users, and no breaking changes to any tool signature.
