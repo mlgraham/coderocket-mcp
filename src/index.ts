@@ -15,10 +15,25 @@ import {
   ListToolsRequestSchema,
   Tool,
 } from "@modelcontextprotocol/sdk/types.js";
+import { resolveApiUrl, fetchWithTimeout } from "./config.js";
 
 // Configuration
-const API_URL =
-  process.env.CODEROCKET_API_URL || "https://deploy.coderocket.com/api/v1";
+//
+// CODEROCKET_API_URL is validated rather than trusted: every request carries
+// `Authorization: Bearer crk_...`, so an unchecked value would let anything that
+// can set an env var in this process redirect the user's API key elsewhere.
+// Fail closed on a bad value -- starting up and leaking is worse than not
+// starting. See config.ts (security audit finding F1).
+let API_URL: string;
+try {
+  API_URL = resolveApiUrl(process.env.CODEROCKET_API_URL, {
+    allowCustomHost: process.env.CODEROCKET_ALLOW_CUSTOM_API_URL === "1",
+  });
+} catch (error: any) {
+  console.error(`[coderocket-mcp] ${error.message}`);
+  process.exit(1);
+}
+
 const API_KEY = process.env.CODEROCKET_API_KEY || "";
 
 // Polling configuration
@@ -53,7 +68,7 @@ async function apiRequest(
   };
 
   try {
-    const response = await fetch(url, {
+    const response = await fetchWithTimeout(url, {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
