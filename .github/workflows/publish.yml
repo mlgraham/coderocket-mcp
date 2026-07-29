@@ -1,0 +1,119 @@
+# Publish @mlgraham/coderocket-mcp to npm via Trusted Publishing (OIDC).
+#
+# There are NO tokens in this workflow, by design. npm mints a short-lived
+# credential from the GitHub OIDC identity, so there is no NODE_AUTH_TOKEN, no
+# secrets block, and nothing to leak or rotate. It keeps working under npm's
+# "Require two-factor authentication and disallow tokens" setting, because OIDC
+# is not a traditional token.
+#
+# If you ever find yourself adding a secret here, the npmjs.com Trusted
+# Publisher configuration is wrong -- fix that instead.
+#
+# Prerequisites (one-time, on npmjs.com -> package -> Settings):
+#   1. Trusted Publisher configured with:
+#        owner/repo:      mlgraham/coderocket-mcp
+#        workflow:        publish.yml      <- FILENAME only, not a path
+#        environment:     npm-publish
+#   2. At least one allowed action selected (`npm publish`). Configurations
+#      created after 2026-05-20 must select this explicitly.
+#   3. The repository must be PUBLIC -- provenance is not supported for private
+#      repositories.
+#
+# To release: bump the version, commit, then push a matching tag.
+#   npm version 1.0.2 --no-git-tag-version   # or edit package.json
+#   git commit -am "chore: release 1.0.2" && git tag v1.0.2 && git push --follow-tags
+
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - "v*"
+
+# Least privilege. `id-token: write` is what mints the OIDC credential;
+# `contents: read` is all the checkout needs.
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    # Gives the human a place to require manual approval before a publish runs,
+    # and matches the `environment` field in the Trusted Publisher config.
+    environment: npm-publish
+
+    steps:
+      # TODO(hardening): pin these actions to commit SHAs rather than tags.
+      # A tag is mutable; a SHA is not. Left as tags here because a SHA must be
+      # verified against the upstream repo at the time of pinning, not guessed.
+      - name: Check out the tagged commit
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          # Trusted Publishing requires Node >= 22.14.0.
+          node-version: "22.14.0"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Upgrade npm
+        # Trusted Publishing requires npm >= 11.5.1, which is newer than the npm
+        # bundled with Node 22.14.
+        run: |
+          npm install -g npm@latest
+          npm --version
+
+      - name: Verify npm is new enough for Trusted Publishing
+        # Fail loudly and early rather than at the publish step with a confusing
+        # authentication error.
+        run: |
+          required="11.5.1"
+          actual="$(npm --version)"
+          if [ "$(printf '%s\n%s\n' "$required" "$actual" | sort -V | head -n1)" != "$required" ]; then
+            echo "npm $actual is older than the required $required" >&2
+            exit 1
+          fi
+          echo "npm $actual satisfies >= $required"
+
+      - name: Verify the tag matches package.json
+        # Publishing a version that disagrees with its tag produces a release
+        # nobody can trace back to a commit. npm would happily accept it.
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          package_version="$(node -p "require('./package.json').version")"
+          if [ "$tag_version" != "$package_version" ]; then
+            echo "Tag $GITHUB_REF_NAME implies version $tag_version but package.json says $package_version" >&2
+            exit 1
+          fi
+          echo "Tag and package.json agree on $package_version"
+
+      - name: Install dependencies
+        # `npm ci` installs strictly from the lockfile, so the published artifact
+        # is built against exactly the dependency tree that was reviewed.
+        run: npm ci
+
+      - name: Build and test
+        # `npm test` runs `tsc` first, so this also produces the `dist/` output
+        # that `files` publishes. A failing test fails the job and nothing is
+        # published.
+        run: npm test
+
+      - name: Verify the tarball contents
+        # Catches a `files` entry that silently ships nothing -- the exact defect
+        # that left this package with a blank npm page for five months.
+        run: |
+          npm pack --dry-run
+          for required in dist/index.js dist/config.js README.md CHANGELOG.md; do
+            if ! npm pack --dry-run 2>&1 | grep -q "$required"; then
+              echo "Expected $required in the tarball but it is missing" >&2
+              exit 1
+            fi
+          done
+          echo "Tarball contains all expected files"
+
+      - name: Publish
+        # No --provenance flag: provenance is automatic under Trusted Publishing.
+        # No NODE_AUTH_TOKEN: there is no token.
+        run: npm publish
